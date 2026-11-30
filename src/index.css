@@ -1,0 +1,99 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html, body, #root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: Inter, system-ui, sans-serif;
+  background:
+    radial-gradient(circle at top left, rgba(20, 184, 166, 0.18), transparent 36%),
+    radial-gradient(circle at bottom right, rgba(249, 115, 22, 0.16), transparent 32%),
+    linear-gradient(180deg, #f8fafc 0%, #e2e8f0 100%);
+  color: #0f172a;
+}
+
+html.dark {
+  color-scheme: dark;
+}
+
+html.dark body {
+  background:
+    radial-gradient(circle at top left, rgba(20, 184, 166, 0.1), transparent 36%),
+    radial-gradient(circle at bottom right, rgba(249, 115, 22, 0.08), transparent 32%),
+    linear-gradient(180deg, #020617 0%, #0f172a 100%);
+  color: #e2e8f0;
+}
+
+html.dark .bg-white,
+html.dark .bg-white\/80,
+html.dark .bg-white\/85 {
+  background-color: #111827 !important;
+}
+
+html.dark .bg-slate-50,
+html.dark .bg-slate-50\/60,
+html.dark .bg-slate-100 {
+  background-color: #1e293b !important;
+}
+
+html.dark .text-slate-900,
+html.dark .text-slate-800 {
+  color: #f1f5f9 !important;
+}
+
+html.dark .text-slate-700 {
+  color: #e2e8f0 !important;
+}
+
+html.dark .text-slate-600 {
+  color: #cbd5e1 !important;
+}
+
+html.dark .text-slate-500,
+html.dark .text-slate-400 {
+  color: #94a3b8 !important;
+}
+
+html.dark .border-slate-200,
+html.dark .border-slate-300,
+html.dark .border-slate-400 {
+  border-color: #334155 !important;
+}
+
+html.dark input:not([type='checkbox']),
+html.dark textarea,
+html.dark select {
+  border-color: #475569;
+  background-color: #0f172a;
+  color: #e2e8f0;
+}
+
+html.dark input::placeholder,
+html.dark textarea::placeholder {
+  color: #94a3b8;
+}
+
+html.dark .bg-red-50 {
+  background-color: #451a1a !important;
+}
+
+html.dark .text-red-800 {
+  color: #fecaca !important;
+}
+
+html.dark .border-red-200,
+html.dark .border-red-300 {
+  border-color: #7f1d1d !important;
+}
+
+html.dark .bg-emerald-50 {
+  background-color: #064e3b !important;
+}
+
+html.dark .text-emerald-800 {
+  color: #a7f3d0 !important;
+}

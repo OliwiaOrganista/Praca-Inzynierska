@@ -1,0 +1,1850 @@
+PAGES 38
+
+--- PAGE 1 ---
+Uniwersytet Dolnośląski DSW we Wrocławiu
+
+                    Wydział Studiów Stosowanych
+
+                           studia pierwszego stopnia
+
+
+
+                    Kierunek studiów: Informatyka
+
+       Zakres kształcenia: Inżynier aplikacji i systemów chmurowych
+
+
+
+
+
+                            Imię nazwisko
+
+                       Oliwia Organista-Michalak
+
+                            Tytuł pracy
+
+Aplikacja chmurowa do zarządzania harmonogramem pracy i grafikiem zmian
+
+
+
+
+
+                           Praca inżynierska
+
+                        napisana pod kierunkiem
+
+                    mgr inż. Mateusza Hyka
+
+
+
+
+
+                        Wrocław 2026
+
+--- PAGE 2 ---
+Streszczenie
+
+
+Praca dotyczy projektu  i implementacji aplikacji webowej Grafik Pracy, która ma ułatwiać planowanie zmian
+zespołu pracującego w kilku restauracjach. Jej celem jest zgromadzenie w jednym miejscu informacji o grafiku,
+dostępności pracowników   i  lokalizacji wykonywania zmian. Rozwiązanie uwzględnia  trzy  role: pracownika,
+kierownika oraz administratora, którym przypisano różne zakresy dostępu do danych i funkcji.
+
+Pracownik może przeglądać własny kalendarz oraz tworzyć, edytować  i usuwać swoje dyspozycje. Kierownik
+wybiera pracownika, restaurację, dzień i godziny zmiany, a następnie może ją opublikować lub usunąć; dyspozycje
+zespołu są przedstawione w podziale na  dni  tygodnia.  Administrator zarządza  listą  restauracji.  Aplikację
+uzupełniają m.in. ustawienia konta, tryb ciemny, wyciszanie powiadomień, zgłaszanie problemów oraz eksport
+opublikowanych zmian do formatu iCalendar.
+
+System zbudowano jako aplikację jednostronicową w React i TypeScript, komunikującą się z REST API w NestJS.
+Dane są przechowywane w relacyjnej bazie PostgreSQL  i obsługiwane przez Prisma, a uwierzytelnianie oraz
+uprawnienia realizowane są po stronie API z użyciem tokenów JWT i ról. Usługi uruchomiono lokalnie za pomocą
+Docker Compose; praca nie potwierdza wdrożenia produkcyjnego ani działającej usługi chmurowej.
+
+Zastosowano podejście projektowo-implementacyjne: określono role  i wymagania, zaprojektowano architekturę
+oraz model danych, wykonano wybrane funkcje, a następnie sprawdzono je przez przegląd kodu, uruchomienie
+systemu i kontrolę opisanych scenariuszy. Wynikiem jest działający prototyp wspierający podstawowe planowanie
+grafiku. W pracy wskazano także ograniczenia wymagające dalszych prac, w szczególności niepełny interfejs
+procesu zamiany zmian, potrzebę dokładniejszej walidacji nakładających się przedziałów oraz brak potwierdzonej
+konfiguracji produkcyjnych powiadomień.
+
+
+Słowa kluczowe: aplikacja webowa, harmonogram pracy, grafik zmian, REST API, kontrola dostępu, PostgreSQL.
+
+
+
+
+
+Aplikacja Grafik Pracy                                                                                                  2
+
+--- PAGE 3 ---
+Abstract
+
+
+This thesis presents the design and implementation of Grafik Pracy, a web application intended to support shift
+planning for teams working across several restaurants. Its aim is to bring staff schedules, employee availability,
+and work locations together  in one system. The application defines three roles—employee, manager, and
+administrator—with distinct access to data and functions.
+
+Employees can view their own calendars and create, edit, or delete their availability entries. Managers select an
+employee, restaurant, date, and shift hours, and can publish or delete a shift; team availability is grouped by
+weekday. Administrators manage the restaurant list. Additional functions include account settings, a dark theme,
+notification muting, problem reporting, and export of published shifts in the iCalendar format.
+
+The system is implemented as a React and TypeScript single-page application connected to a NestJS REST API.
+Data is stored in a PostgreSQL relational database and accessed through Prisma. Authentication and authorization
+are enforced by the API using JWT tokens and role checks. The services were run locally with Docker Compose;
+this thesis does not verify a production deployment or a live cloud service.
+
+A design-and-implementation approach was followed: roles and requirements were identified, the architecture and
+data model were designed, selected functions were implemented, and the  results were checked through
+source-code review, running the application, and documented scenarios. The result is a working prototype for basic
+schedule planning. Further work is needed on the shift-swap interface, validation of overlapping time intervals, and
+production notification configuration.
+
+
+Keywords: web application, work schedule, shift planning, REST API, role-based access control, PostgreSQL.
+
+
+
+
+
+Aplikacja Grafik Pracy                                                                                                  3
+
+--- PAGE 4 ---
+Spis treści
+
+
+
+1. Wstęp                                                                                       7
+
+     1.1. Cel i zakres pracy                                                                                     7
+
+     1.2. Założenia i stan rozwiązania                                                                             7
+
+     1.3. Problem i metodyka pracy                                                                               7
+
+     1.4. Struktura pracy                                                                                        8
+
+
+2. Technologie i architektura systemu                                                              9
+
+     2.1. Podstawy projektowe i literatura                                                                          9
+
+     2.2. Podział na klienta i API                                                                                 9
+
+     2.3. Technologie użyte w projekcie                                                                            9
+
+     2.4. REST, JSON i obsługa danych                                                                          10
+
+     2.5. Uwierzytelnianie i role                                                                                 10
+
+
+3. Analiza wymagań i projekt danych                                                              11
+
+     3.1. Aktorzy i scenariusze użycia                                                                            11
+
+     3.2. Wymagania funkcjonalne                                                                               11
+
+     3.3. Wymagania niefunkcjonalne                                                                            11
+
+     3.4. Relacyjny model danych                                                                               11
+
+
+4. Implementacja aplikacji                                                                       13
+
+     4.1. Organizacja kodu                                                                                     13
+
+     4.2. Użytkownicy i autoryzacja                                                                              13
+
+     4.3. Tworzenie, publikowanie i usuwanie zmian                                                                 13
+
+     4.4. Dyspozycje pracownika                                                                                14
+
+
+5. Funkcje interfejsu i przykłady działania                                                          16
+
+     5.1. Kalendarz pracownika i kierownika                                                                       16
+
+     5.2. Panel zespołu i restauracje                                                                             18
+
+     5.3. Preferencje, bezpieczeństwo konta i pomoc                                                                19
+
+
+6. Integracje, ograniczenia i bezpieczeństwo                                                        22
+
+     6.1. Eksport iCalendar                                                                                    22
+
+     6.2. Elementy nieukończone i świadomie niewskazywane jako gotowe                                               22
+
+     6.3. Zasady bezpieczeństwa i przygotowanie do wdrożenia                                                       22
+
+
+7. Weryfikacja działania                                                                         23
+
+     7.1. Zakres kontroli                                                                                       23
+
+     7.2. Ograniczenia testów                                                                                  23
+
+
+8. Szczegółowe scenariusze użytkownika                                                          24
+
+     8.1. Pracownik: logowanie i sprawdzenie grafiku                                                                24
+
+     8.2. Pracownik: preferencje i zgłoszenie problemu                                                               24
+
+     8.3. Kierownik: planowanie zmiany                                                                           24
+
+     8.4. Administrator: lokale i zgłoszenia                                                                         25
+
+
+
+
+
+Aplikacja Grafik Pracy                                                                                                  4
+
+--- PAGE 5 ---
+9. Szczegółowa specyfikacja API                                                                 26
+
+     9.1. Konwencje komunikacji                                                                                26
+
+     9.2. Uwierzytelnianie, grafiki i dyspozycje                                                                      26
+
+     9.3. Użytkownicy, restauracje, zgłoszenia i kalendarz                                                            27
+
+     9.4. Endpointy zamian zmian i granice procesu                                                                 27
+
+     9.5. Przykładowy przepływ żądania                                                                          27
+
+
+10. Szczegółowy plan weryfikacji                                                                 28
+
+     10.1. Zasady i poziomy testowania                                                                           28
+
+     10.2. Rejestr sprawdzeń wykonanych                                                                        28
+
+     10.3. Przypadki wymagające dalszego wykonania                                                               28
+
+     10.4. Macierz zgodności wymagań z realizacją                                                                 29
+
+
+11. Uruchomienie, eksploatacja i utrzymanie                                                       30
+
+     11.1. Lokalny zestaw usług                                                                                 30
+
+     11.2. Uruchomienie demonstracyjne                                                                         30
+
+     11.3. Inicjalizacja i utrzymanie bazy                                                                          30
+
+     11.4. Wymagania przed wdrożeniem publicznym                                                                31
+
+
+12. Analiza ryzyka i priorytety rozwoju                                                             32
+
+     12.1. Priorytety prac                                                                                      32
+
+     12.2. Wnioski z analizy                                                                                    32
+
+
+13. Podsumowanie i dalszy rozwój                                                                33
+
+
+Załącznik A. Słownik danych                                                                     34
+
+     A.1. Użytkownicy i restauracje                                                                              34
+
+     A.2. Zmiany i dyspozycje                                                                                  34
+
+     A.3. Zamiany i zgłoszenia                                                                                  35
+
+
+Załącznik B. Słownik pojęć                                                                      36
+
+
+Załącznik C. Mapa kodu i odpowiedzialności                                                       37
+
+
+Bibliografia                                                                                   38
+
+
+
+
+
+Aplikacja Grafik Pracy                                                                                                  5
+
+--- PAGE 6 ---
+Wykaz skrótów
+
+
+
+ Skrót             Znaczenie
+
+
+ API                  Application Programming Interface — interfejs programistyczny aplikacji.
+
+
+ DTO              Data Transfer Object — obiekt danych wejściowych lub wyjściowych.
+
+
+ HTTP              Hypertext Transfer Protocol — protokół komunikacji klient–serwer.
+
+
+ ICS                iCalendar — format wymiany wydarzeń kalendarzowych.
+
+
+ JWT           JSON Web Token — token używany do uwierzytelniania żądań.
+
+
+ ORM                Object-Relational Mapping — mapowanie obiektów na relacyjną bazę danych.
+
+
+ RBAC             Role-Based Access Control — kontrola dostępu oparta na rolach.
+
+
+ REST              Representational State Transfer — styl architektury usług sieciowych.
+
+
+ SPA               Single-Page Application — jednostronicowa aplikacja internetowa.
+
+
+ SQL                Structured Query Language — język zapytań do relacyjnych baz danych.
+
+
+  UI                User Interface — interfejs użytkownika.
+
+
+
+
+
+Aplikacja Grafik Pracy                                                                                                  6
+
+--- PAGE 7 ---
+1. Wstęp
+
+Planowanie pracy zespołu w wielu lokalizacjach wymaga jednoczesnego uwzględnienia terminów, dostępności
+pracowników, miejsca wykonywania zmiany oraz informacji o tym, czy grafik został już udostępniony zespołowi.
+Gdy dane są rozproszone pomiędzy arkuszami, wiadomościami i ustnymi ustaleniami, łatwo o nieaktualną wersję
+planu lub pominięcie zgłoszonej dyspozycyjności.
+
+Przedmiotem pracy jest aplikacja webowa „Grafik Pracy”, służąca do zarządzania zmianami pracowników w
+środowisku obejmującym kilka restauracji. System udostępnia odrębne możliwości dla pracownika, kierownika
+oraz administratora. Wspólny kalendarz  i centralna baza danych stanowią jedno miejsce odczytu informacji o
+opublikowanych zmianach i zgłoszonych terminach dostępności.
+
+Zakres opisu  został zaktualizowany na podstawie aktualnego kodu źródłowego   i sprawdzeń  aplikacji. W
+szczególności rozróżniono funkcje ukończone od tych, które mają jedynie częściową obsługę API. Aplikacja jest
+uruchamiana  lokalnie w kontenerach Docker Compose; praca  nie przedstawia  jej  jako wdrożonej  usługi
+produkcyjnej ani platformy chmurowej.
+
+1.1. Cel i zakres pracy
+
+Celem pracy jest zaprojektowanie, implementacja  i weryfikacja aplikacji internetowej, która upraszcza tworzenie
+oraz przeglądanie grafików pracy w wielu restauracjach. Kierownik wybiera pracownika, restaurację, dzień   i
+godziny zmiany, a następnie może opublikować wersję roboczą. Pracownik odczytuje własny kalendarz  i zgłasza
+przedziały czasowe, w których może pracować.
+
+Zakres obejmuje analizę ról i wymagań, projekt relacyjnego modelu danych, implementację interfejsu React, REST
+API w NestJS, uwierzytelnianie tokenem JWT, zapis PostgreSQL obsługiwany przez Prisma oraz lokalne
+uruchamianie usług w Docker Compose. Opis zawiera także ustawienia konta, eksport opublikowanych zmian do
+iCalendar oraz weryfikację najważniejszych ścieżek.
+
+Poza zakresem pozostają: automatyczne układanie grafiku, rozliczanie czasu pracy i płac, integracja z systemem
+RCP, aplikacje natywne, wdrożenie produkcyjne oraz pełna obsługa procesu zamiany zmian. Interfejs pozostaje
+aplikacją webową, a nie aplikacją mobilną.
+
+1.2. Założenia i stan rozwiązania
+
+Wszystkie  role pracują na wspólnej  liście użytkowników. Restauracja  jest przypisywana do zmiany przez
+kierownika lub administratora; pracownik nie wybiera ani nie zmienia restauracji podczas zgłaszania dyspozycji.
+Administrator może dodawać lokale, a kierownik i administrator mogą zakładać konta pracowników.
+
+Stan funkcji i wyników opisanych w pracy odpowiada przeglądowi kodu oraz sprawdzeniom wykonanym 1 grudnia
+2026 r. Zrzuty interfejsu przedstawiają lokalnie uruchomioną aplikację i przykładowe rekordy demonstracyjne.
+
+1.3. Problem i metodyka pracy
+
+Problem projektowy sformułowano następująco: jak zaprojektować aplikację internetową, która pozwala zespołowi
+restauracyjnemu planować  i przeglądać zmiany w wielu lokalizacjach, uwzględniając odrębne uprawnienia oraz
+zgłaszaną przez pracowników dyspozycyjność? Praca nie zakłada testowania hipotezy statystycznej; jej celem jest
+rozwiązanie praktycznego problemu projektowo-implementacyjnego.
+
+Zastosowano podejście projektowo-implementacyjne. Obejmowało ono rozpoznanie potrzeb ról, zapis wymagań  i
+ograniczeń, zaprojektowanie podziału klient–API oraz modelu danych, implementację wybranych przepływów, a
+następnie kontrolę działania poprzez przegląd kodu, uruchomienie systemu  i sprawdzenia scenariuszy. Taki cykl
+analizy, projektowania, implementacji   i oceny  jest zgodny z ogólnymi procesami  inżynierii oprogramowania
+opisywanymi w literaturze [1, 2]. Nie przeprowadzono badania użyteczności z udziałem reprezentatywnej grupy
+użytkowników ani pełnego testu wydajnościowego.
+
+
+
+
+
+Aplikacja Grafik Pracy                                                                                                  7
+
+--- PAGE 8 ---
+1.4. Struktura pracy
+
+Rozdział pierwszy przedstawia problem, cel, zakres, założenia  i metodykę. Rozdział drugi omawia podstawy
+projektowe, technologie i architekturę. Rozdział trzeci opisuje role, wymagania i model danych, a rozdział czwarty
+—  implementację.  Rozdział  piąty  prezentuje  interfejs,  zaś  szósty  omawia  integracje,  ograniczenia    i
+bezpieczeństwo. Rozdziały siódmy  i dziesiąty dokumentują weryfikację, rozdział ósmy przedstawia szczegółowe
+scenariusze, a dziewiąty specyfikację API. Rozdział jedenasty dotyczy uruchamiania  i utrzymania, dwunasty —
+ryzyka i priorytetów rozwoju, a trzynasty zawiera podsumowanie i dalsze kierunki prac. Załączniki uzupełniają opis
+o słowniki danych i pojęć oraz mapę kodu.
+
+
+
+
+
+                                  Rysunek 1. Ekran logowania aplikacji Grafik Pracy.
+
+
+
+
+
+Aplikacja Grafik Pracy                                                                                                  8
+
+--- PAGE 9 ---
+2. Technologie i architektura systemu
+
+2.1. Podstawy projektowe i literatura
+
+Proces wytwarzania aplikacji uporządkowano wokół wymagań, projektu, implementacji i oceny, zamiast traktować
+kod  jako  jedyny  rezultat.  Podręczniki  inżynierii oprogramowania omawiają znaczenie jawnych wymagań,
+iteracyjnego doskonalenia projektu i weryfikacji wyników [1, 2]. W niniejszym projekcie oznaczało to między innymi
+rozdzielenie funkcji istniejących od planowanych oraz jawne opisanie ograniczeń.
+
+Wybór architektury jest kompromisem pomiędzy wymaganiami jakościowymi, prostotą rozwiązania i możliwościami
+jego utrzymania [3]. Wzorce warstwowe i separacja odpowiedzialności z literatury dotyczącej aplikacji biznesowych
+stanowią kontekst dla wydzielenia interfejsu, API, logiki usług  i warstwy persystencji [4]. Nie oznacza to pełnej
+implementacji konkretnego wzorca ani gwarancji gotowości produkcyjnej.
+
+Relacyjny model danych opiera się na encjach, kluczach  i powiązaniach, które pozwalają utrzymać spójność
+rekordów [5]. API opisano jako interfejs zasobów korzystający ze standardowych metod HTTP; REST jest stylem
+architektonicznym, a nie samym formatem JSON [6]. Kolejne podrozdziały odnoszą te założenia do rzeczywistych
+technologii i kodu aplikacji.
+
+2.2. Podział na klienta i API
+
+Warstwa prezentacji jest jednostronicową aplikacją (SPA) zbudowaną w React. Zmiana widoku, na przykład
+przejście z kalendarza do dyspozycji, odbywa się po stronie klienta za pomocą React Router. Interfejs komunikuje
+się z serwerem poprzez żądania HTTP i dane JSON; nie renderuje stron HTML dla każdej operacji.
+
+Backend utworzono w NestJS. Globalny prefiks API to  /api, a aplikacja włącza walidację wejścia poprzez
+ValidationPipe. Kontrolery obsługują zasoby użytkowników, grafików, dyspozycji, restauracji, zgłoszeń  i eksportu
+kalendarza. Logika zapisu oraz odczytu jest wydzielona do usług, które korzystają z PrismaService.
+
+W konfiguracji lokalnej Docker Compose uruchamia PostgreSQL, serwer backendowy oraz frontend serwowany
+przez Nginx. Kontenery ułatwiają powtarzalne uruchomienie komponentów, ale sama konteneryzacja nie oznacza
+wdrożenia do chmury ani gotowości produkcyjnej.
+
+
+
+
+
+       Rysunek 2. Schemat połączeń komponentów. Zestaw Docker Compose uruchamia lokalnie frontend, API i bazę danych.
+
+2.3. Technologie użyte w projekcie
+
+Wybór frameworków  i narzędzi zweryfikowano względem ich dokumentacji technicznej, która stanowi źródło
+informacji o użytych mechanizmach i konfiguracji [7–11].
+
+
+
+
+Aplikacja Grafik Pracy                                                                                                  9
+
+--- PAGE 10 ---
+Warstwa              Technologia                       Zastosowanie
+
+
+ Frontend              React 18, TypeScript, Vite              Widoki SPA, formularze i routing.
+
+
+  Style i serwowanie UI    Tailwind CSS, Nginx                   Układ interfejsu i statyczne pliki aplikacji.
+
+
+ Backend                 Node.js, NestJS, TypeScript              Kontrolery REST, usługi i walidacja.
+
+
+ Baza danych          PostgreSQL 16                        Trwały zapis kont, restauracji, grafików i zgłoszeń.
+
+
+ Dostęp do danych       Prisma ORM                          Modele, zapytania i klient bazy danych.
+
+
+  Uwierzytelnianie       JWT, Passport, bcryptjs               Token dostępu i porównanie skrótu hasła.
+
+
+ Uruchomienie          Docker Compose                      Lokalne uruchomienie trzech usług i wolumenu bazy.
+
+2.4. REST, JSON i obsługa danych
+
+API używa standardowych metod HTTP: GET do odczytu, POST do tworzenia, PATCH do aktualizacji wybranych
+pól oraz DELETE do usuwania. Przykładowo GET /api/schedules zwraca grafik zalogowanego pracownika,
+natomiast GET /api/schedules/all wymaga roli kierownika lub administratora. Żądania chronione dołączają token w
+nagłówku Authorization: Bearer. Rozróżnienie zasobów i metod nawiązuje do opisu architektury REST [6].
+
+DTO  i globalna walidacja ograniczają akceptowane pola wejściowe. Dodatkowo warstwa serwisowa sprawdza
+właściciela dyspozycji przy aktualizacji  i usuwaniu, aby pracownik modyfikował wyłącznie własne rekordy. Błędy
+API są zwracane jako odpowiedzi HTTP, a formularze prezentują komunikat zamiast udawać poprawne zapisanie.
+
+2.5. Uwierzytelnianie i role
+
+Logowanie weryfikuje adres e-mail  i hasło porównywane z zapisanym skrótem bcrypt. Po poprawnym logowaniu
+serwer tworzy token JWT zawierający identyfikator użytkownika, adres e-mail  i rolę; czas ważności tokenu jest
+konfigurowalny. Guard  uwierzytelniający  weryfikuje  token, a  RolesGuard  sprawdza wymagane  role  dla
+chronionych operacji. Format JWT jest zdefiniowany w RFC 7519 [12].
+
+Role są zdefiniowane w modelu Prisma jako ADMIN, MANAGER i EMPLOYEE. Ograniczenia występują po stronie
+API, nie tylko w nawigacji interfejsu: pracownik pobiera własny grafik, tworzenie i publikowanie zmian wymaga roli
+MANAGER lub ADMIN, a dodawanie restauracji jest dostępne wyłącznie dla ADMIN.
+
+
+ Rola                Dostępne działania
+
+
+ EMPLOYEE           Podgląd własnego grafiku; tworzenie, edycja i usuwanie własnych dyspozycji; ustawienia konta i zgłoszenie
+                         problemu.
+
+
+ MANAGER            Podgląd grafiku zespołu i dyspozycji; tworzenie, publikowanie i usuwanie zmian; tworzenie kont
+                        pracowników.
+
+
+ ADMIN                 Funkcje kierownika oraz dodawanie restauracji i przeglądanie zgłoszeń użytkowników.
+
+
+
+
+
+Aplikacja Grafik Pracy                                                                                                 10
+
+--- PAGE 11 ---
+3. Analiza wymagań i projekt danych
+
+3.1. Aktorzy i scenariusze użycia
+
+Pracownik korzysta z kalendarza, aby sprawdzić opublikowane zmiany. W osobnym widoku podaje datę oraz
+godziny swojej dostępności; może później poprawić lub usunąć zgłoszenie. Informacja trafia do panelu kierownika i
+do kalendarza w czerwonym oznaczeniu.
+
+Kierownik przegląda dostępność zespołu, pogrupowaną według dni tygodnia,  i może skorzystać z przycisku
+wypełniającego formularz zmiany danymi pracownika, datą  i godzinami. Restaurację wybiera samodzielnie przed
+zapisem. Nowa zmiana ma status DRAFT, może zostać opublikowana albo usunięta.
+
+Administrator ma dodatkowy formularz tworzenia  restauracji oraz  listę zgłoszeń problemów użytkowników.
+Dodawanie pracownika wymaga podania danych   i hasła początkowego  spełniającego minimalną długość
+formularza.
+
+3.2. Wymagania funkcjonalne
+
+
+  ID      Wymaganie                                    Realizacja
+
+
+ F-01     Logowanie z podziałem na role.             JWT w API; widoki i kontrolery z rolami.
+
+
+ F-02     Tworzenie grafiku w wybranej restauracji.         Formularz kierownika; rekord Schedule łączy pracownika i lokal.
+
+
+ F-03      Publikacja lub usunięcie zmiany.                  Status DRAFT/PUBLISHED oraz chronione endpointy.
+
+
+ F-04     Zgłaszanie dyspozycji przez pracownika.          Formularz daty i godzin; pracownik edytuje i usuwa tylko własne wpisy.
+
+
+ F-05     Kalendarz pracownika i zespołu.                 Miesięczny widok, filtr lokalu dla kierownika/admina, weekendy i święta.
+
+
+ F-06     Eksport kalendarza.                            Endpoint ICS zwraca opublikowane zmiany pracownika.
+
+
+ F-07     Ustawienia, pomoc i zgłoszenia.                 Tryb ciemny, wyciszenie, zmiana hasła, FAQ i formularz problemu.
+
+
+ F-08     Zarządzanie lokalami.                          Tworzenie restauracji w panelu administratora.
+
+3.3. Wymagania niefunkcjonalne
+
+System rozdziela prezentację, logikę biznesową   i trwały zapis danych. Wymaga przeglądarki obsługującej
+nowoczesny JavaScript oraz środowiska Docker do uruchomienia lokalnego. Żądania chronione korzystają z
+tokenu JWT, a skróty haseł są liczone po stronie backendu.
+
+Interfejs stosuje układy responsywne, ale praca nie obejmuje testów użyteczności ani pomiarów dostępności
+WCAG. Aktualny projekt nie gwarantuje synchronizacji czasu rzeczywistego; po zapisaniu widoki odświeżają dane
+przez kolejne żądania HTTP.
+
+3.4. Relacyjny model danych
+
+Model Prisma obejmuje sześć encji: User, Restaurant, Schedule, Availability, ShiftSwapRequest  i SupportIssue.
+Relacje użytkownika z grafikami, dyspozycjami   i zgłoszeniami problemów są zadeklarowane w schemacie.
+Schedule ma opcjonalne powiązanie z restauracją, aby zachować możliwość obsługi rekordu bez wskazanego
+lokalu. Przy projektowaniu relacji  i kluczy wykorzystano podstawowe pojęcia modelowania relacyjnego opisane
+przez Elmasriego i Navathe [5].
+
+Model Availability zachowuje opcjonalne pole restaurantId w schemacie, lecz formularz pracownika ani aktualny
+serwis API nie przypisują restauracji do dyspozycji. Restaurację wybiera się przy planowaniu zmiany. Pola
+identyfikatorów w ShiftSwapRequest są zapisane jako ciągi; schemat nie deklaruje dla nich relacji Prisma.
+
+
+
+
+
+Aplikacja Grafik Pracy                                                                                                 11
+
+--- PAGE 12 ---
+Rysunek 3. Główne encje i relacje. Identyfikatory zamiany nie są relacjami zadeklarowanymi w schemacie; opcjonalne powiązanie
+                                 dyspozycji z restauracją nie jest używane przez aktualne formularze.
+
+
+
+
+
+                     Rysunek 4. Fragment rzeczywistego schematu Prisma: enum ról i model użytkownika.
+
+
+
+
+
+Aplikacja Grafik Pracy                                                                                                 12
+
+--- PAGE 13 ---
+4. Implementacja aplikacji
+
+4.1. Organizacja kodu
+
+Kod klienta znajduje się w katalogu frontend/src. App.tsx definiuje nawigację oraz chronione trasy; komponent
+ProtectedRoute wymaga zalogowania  i może ograniczać dostęp do wskazanych ról. Główne widoki obejmują
+Dashboard, ScheduleCalendar, EmployeeAvailability, ManagerPanel i SettingsPage.
+
+Backend podzielono na moduły NestJS. Kontrolery definiują ścieżki HTTP, serwisy realizują operacje na danych, a
+DTO określają wejście dla wybranych operacji. PrismaService udostępnia wygenerowanego klienta PostgreSQL.
+Konfiguracja uruchomienia jest opisana w docker-compose.yml i plikach Dockerfile.
+
+4.2. Użytkownicy i autoryzacja
+
+Kontrolery stosują JwtAuthGuard  i RolesGuard. Lista pracowników  i tworzenie kont są dostępne dla kierownika
+oraz administratora. Ustawienia są przypisane do identyfikatora z tokenu, dzięki czemu użytkownik nie podaje w
+żądaniu identyfikatora konta, którego preferencje chce zmienić.
+
+Hasło można zmienić po podaniu aktualnego hasła. Backend sprawdza je przez bcrypt, a następnie zapisuje nowy
+skrót. W API listy grafiku zespołu zwracane są wybrane pola użytkownika, a nie cały rekord z hashem hasła.
+
+
+
+
+
+    Rysunek 5. Fragment kontrolera pokazujący dostęp do tworzenia użytkowników i ograniczenie listy zgłoszeń do administratora.
+
+4.3. Tworzenie, publikowanie i usuwanie zmian
+
+Formularz kierownika wysyła identyfikator pracownika, restauracji, datę oraz przedział godzinowy do POST
+/api/schedules. Serwis zapisuje zmianę jako DRAFT. Publikacja aktualizuje status do PUBLISHED, a usuwanie
+wymaga roli MANAGER lub ADMIN i jest potwierdzane w interfejsie.
+
+Obecna kontrola konfliktu wyszukuje istniejący wpis tego samego pracownika dla tej samej restauracji  i daty. Nie
+porównuje  przedziałów czasowych    i  nie  jest  pełnym  algorytmem  wykrywania  kolizji  między  dowolnymi
+restauracjami. Z tego powodu praca nie opisuje systemu jako rozwiązania gwarantującego brak wszystkich
+nakładających się zmian.
+
+
+
+
+
+Aplikacja Grafik Pracy                                                                                                 13
+
+--- PAGE 14 ---
+Rysunek 6. Fragment serwisu zapisujący restaurację i czas rozpoczęcia oraz zakończenia zmiany.
+
+
+
+
+
+                    Rysunek 7. Formularz kierownika. Wybór restauracji należy do osoby planującej grafik.
+
+4.4. Dyspozycje pracownika
+
+Pracownik zapisuje dyspozycję dla daty dzisiejszej lub przyszłej oraz podaje godziny w formacie 24-godzinnym
+HH:MM. API identyfikuje autora na podstawie JWT. Edycja i usunięcie ograniczają zapytanie do pary identyfikator
+dyspozycji–identyfikator użytkownika; brak pasującego wpisu daje odpowiedź 404.
+
+
+
+Aplikacja Grafik Pracy                                                                                                 14
+
+--- PAGE 15 ---
+Dyspozycja nie tworzy zmiany automatycznie. Kierownik widzi zgłoszenia w panelu, może przenieść dane do
+formularza zmiany, sprawdzić restaurację i samodzielnie zatwierdzić utworzenie grafiku.
+
+
+
+
+
+                  Rysunek 8. Fragment serwisu ograniczający edycję i usuwanie dyspozycji do jej właściciela.
+
+
+
+
+
+                          Rysunek 9. Formularz dyspozycji i lista własnych zgłoszonych terminów.
+
+
+
+
+
+Aplikacja Grafik Pracy                                                                                                 15
+
+--- PAGE 16 ---
+5. Funkcje interfejsu i przykłady działania
+
+5.1. Kalendarz pracownika i kierownika
+
+Kalendarz pracownika pobiera jego własne zmiany i dyspozycje. Kalendarz kierownika i administratora prezentuje
+dane zespołu oraz filtr restauracji. Zmiany mają widoczną nazwę pracownika, restaurację i godziny; dyspozycje są
+odróżnione czerwonym oznaczeniem.
+
+Soboty  i niedziele otrzymują oddzielne obramowanie. Funkcja świąt wyznacza daty stałe oraz ruchome, w tym
+Wielkanoc i dni zależne od jej daty. Zestaw zawiera również Wigilię, zgodnie z implementacją widoku.
+
+
+
+
+
+              Rysunek 10. Miesięczny kalendarz pracownika z widoczną dyspozycją oznaczoną kolorem czerwonym.
+
+
+
+
+
+Aplikacja Grafik Pracy                                                                                                 16
+
+--- PAGE 17 ---
+Rysunek 11. Kalendarz zespołu: zmiany, filtr restauracji, weekendy oraz święto.
+
+
+
+
+
+                       Rysunek 12. Widok grudniowy z oznaczeniem Wigilii i świąt Bożego Narodzenia.
+
+
+
+
+
+Aplikacja Grafik Pracy                                                                                                 17
+
+--- PAGE 18 ---
+5.2. Panel zespołu i restauracje
+
+Panel zespołu łączy formularze dodawania pracownika  i planowania zmiany z listą zmian, wnioskami o zamianę
+oraz dyspozycjami pogrupowanymi według  dni  tygodnia. Przy zmianie roboczej kierownik  widzi  działania
+„Opublikuj” i „Usuń”; przy zmianie opublikowanej dostępne jest usuwanie po potwierdzeniu.
+
+Formularz dodawania restauracji jest prezentowany tylko administratorowi. Kierownik wybiera lokal istniejący w
+systemie, ale nie może tworzyć nowej restauracji. Wspólna lista pracowników może być planowana w różnych
+lokalach.
+
+
+
+
+
+                       Rysunek 13. Górna część panelu zespołu z formularzem dodawania pracownika.
+
+
+
+
+
+Aplikacja Grafik Pracy                                                                                                 18
+
+--- PAGE 19 ---
+Rysunek 14. Panel administratora z formularzem dodawania restauracji.
+
+5.3. Preferencje, bezpieczeństwo konta i pomoc
+
+Tryb ciemny  jest zapamiętywany  lokalnie na urządzeniu dla danego konta. Wyciszenie powiadomień  jest
+przechowywane w bazie  i sprawdzane przed wysłaniem powiadomienia z procesu zamiany. Formularz zmiany
+hasła wymaga hasła aktualnego i zgodności nowego hasła z powtórzeniem.
+
+Formularz problemu zapisuje temat  i opis w bazie. Administrator może przeglądać listę zgłoszeń. Widok pomocy
+zawiera odpowiedzi na pytania o grafik, dyspozycję  i zgłaszanie problemu. Nie ma w nim kompletnego procesu
+obsługi i zamykania zgłoszenia.
+
+
+
+
+
+Aplikacja Grafik Pracy                                                                                                 19
+
+--- PAGE 20 ---
+Rysunek 15. Preferencje konta: tryb ciemny i wyciszenie powiadomień.
+
+
+
+
+
+                                Rysunek 16. Ten sam obszar ustawień w trybie ciemnym.
+
+
+
+
+
+Aplikacja Grafik Pracy                                                                                                 20
+
+--- PAGE 21 ---
+Rysunek 17. Formularz zgłoszenia problemu i sekcja pomocy.
+
+
+
+
+
+Aplikacja Grafik Pracy                                                                                                 21
+
+--- PAGE 22 ---
+6. Integracje, ograniczenia i bezpieczeństwo
+
+6.1. Eksport iCalendar
+
+Endpoint /api/calendar/ics generuje plik iCalendar dla użytkownika. Do eksportu trafiają tylko zmiany o statusie
+PUBLISHED. Wydarzenia zawierają datę  i godziny zmiany, identyfikator UID oraz strefę Europe/Warsaw; jeżeli
+godzina zakończenia nie jest późniejsza niż rozpoczęcia, koniec wydarzenia przypada kolejnego dnia. Format
+eksportu odnosi się do specyfikacji iCalendar RFC 5545 [13].
+
+Format iCalendar ułatwia import wpisów do zewnętrznych aplikacji kalendarzowych. Weryfikacja potwierdziła, że
+eksport zawiera godziny, a nie wyłącznie całodniowy wpis. Sam endpoint nie synchronizuje zmian zwrotnie z
+zewnętrznym kalendarzem.
+
+
+
+
+
+                   Rysunek 18. Fragment obsługi strefy czasowej i formatowania dat w eksporcie iCalendar.
+
+6.2. Elementy nieukończone i świadomie niewskazywane jako gotowe
+
+
+ Obszar                     Stan faktyczny
+
+
+ Wdrożenie                    Lokalny Docker Compose; brak potwierdzonego wdrożenia produkcyjnego w chmurze.
+
+
+ Poczta                   Kod obsługuje opcjonalne SMTP, ale adres odbiorcy powiadomienia jest placeholderem; nie
+                               potwierdzono produkcyjnej wysyłki.
+
+
+ Zamiany zmian                   Istnieją modele i API utworzenia oraz akceptacji. Interfejs nie zapewnia pełnego przepływu
+                                 akceptacji/odrzucenia dla wszystkich ról.
+
+
+  Kolizje grafików              Sprawdzenie ogranicza się do pracownika, lokalu i daty; nie stanowi kompletnej kontroli
+                               nakładających się przedziałów.
+
+
+  Migracje                   Schemat jest aktualizowany przez Prisma db push w środowisku kontenera; projekt nie utrzymuje
+                                          historii migracji Prisma.
+
+
+ Reguły kadrowe                Aplikacja nie liczy nadgodzin, odpoczynku dobowego, wynagrodzeń ani zgodności grafiku z prawem
+                                  pracy.
+
+6.3. Zasady bezpieczeństwa i przygotowanie do wdrożenia
+
+Dostęp do API jest kontrolowany przez JWT  i role, a modyfikacje dyspozycji dodatkowo sprawdzają właściciela
+rekordu. Dane uwierzytelniające nie są dołączane do odpowiedzi zespołowego grafiku. Hasła są przechowywane
+jako skróty bcrypt, nie w postaci jawnej.
+
+Konfiguracja demonstracyjna Docker Compose zawiera wartości przeznaczone do uruchomienia lokalnego. Przed
+wdrożeniem publicznym należy ustawić unikalne sekrety, zabezpieczyć bazę i transmisję, skonfigurować właściwy
+serwer SMTP, politykę kopii zapasowych, monitoring oraz proces aktualizacji schematu. W niniejszej pracy nie
+deklaruje się wykonania tych czynności.
+
+
+
+
+
+Aplikacja Grafik Pracy                                                                                                 22
+
+--- PAGE 23 ---
+7. Weryfikacja działania
+
+7.1. Zakres kontroli
+
+Weryfikacja obejmowała zbudowanie backendu i frontendu przez Docker Compose, ręczne sprawdzenie głównych
+widoków w przeglądarce oraz kontrolne operacje API. Nie jest to raport z pełnej automatycznej regresji ani testów
+obciążeniowych. Tabela rozróżnia sprawdzenia wykonane od zakresów, które pozostają poza weryfikacją.
+
+
+ Kontrola                  Metoda                                       Wynik
+
+
+  Build klienta i serwera         Docker Compose build dla backendu i frontendu.         Zakończony pomyślnie.
+
+
+ Tworzenie i publikacja          Kontrolna operacja API z przypisaniem restauracji;        Potwierdzono zapis lokalu, status
+ zmiany                         publikacja i późniejsze usunięcie wpisu testowego.          publikacji i usunięcie danych testowych.
+
+
+ Odpowiedź grafiku zespołu     Sprawdzenie kształtu JSON po stronie managera.        Odpowiedź nie zawierała passwordHash.
+
+
+  Eksport ICS                 Sprawdzenie daty i godzin wydarzenia w pliku.            Potwierdzono godziny lokalne i strefę
+                                                                               Europe/Warsaw.
+
+
+ Dostęp do panelu            Próba otwarcia /manager jako pracownik.                Użytkownik EMPLOYEE nie uzyskał
+                                                                                  dostępu do panelu.
+
+
+  Ustawienia konta            Ręczne sprawdzenie trybu ciemnego, wyciszenia,        Główne operacje ustawień działały w
+                             zmiany hasła i formularza zgłoszenia; dane testowe        zakresie sprawdzenia.
+                                odtworzono/usunięto.
+
+
+  UI kalendarza i dyspozycji     Odczyt widoków pracownika i kierownika na działającej    Potwierdzono dyspozycje, weekendy,
+                                       aplikacji.                                                święta i wybór restauracji przez
+                                                                                            kierownika.
+
+7.2. Ograniczenia testów
+
+Nie wykonano pełnego audytu bezpieczeństwa, testów wydajnościowych, testów obciążenia  ani macierzy
+przeglądarek   i urządzeń. Wynik budowania nie dowodzi poprawności wszystkich scenariuszy biznesowych.
+Szczególnie proces zamiany zmian i reguły kolizji wymagają dalszych testów i dopracowania.
+
+Podczas kontroli wykonano tymczasowe operacje na danych demonstracyjnych; testową zmianę  i zgłoszenie
+usunięto, a preferencje oraz hasło przywrócono. Zrzuty w pracy dokumentują widoki aplikacji, nie stanowią
+samodzielnego dowodu działania wszystkich endpointów.
+
+
+
+
+
+Aplikacja Grafik Pracy                                                                                                 23
+
+--- PAGE 24 ---
+8. Szczegółowe scenariusze użytkownika
+
+Poniższe scenariusze opisują kolejność działań z perspektywy trzech  ról. Mają charakter  instrukcji obsługi
+aktualnego interfejsu; nie opisują funkcji, których nie ma w aplikacji. Nazwy przycisków mogą się nieznacznie
+różnić po zmianie warstwy prezentacji, natomiast uprawnienia wynikają z kontrolerów API.
+
+8.1. Pracownik: logowanie i sprawdzenie grafiku
+
+Pracownik otwiera adres lokalny aplikacji w przeglądarce i przechodzi do formularza logowania. Po podaniu adresu
+e-mail  i hasła klient wysyła żądanie POST /api/auth/login. W przypadku powodzenia zapisuje token sesji, rolę  i
+identyfikator użytkownika, a następnie udostępnia widoki dozwolone dla konta EMPLOYEE. Hasła demonstracyjne
+nie są częścią niniejszej pracy.
+
+Aby sprawdzić grafik, pracownik wybiera pozycję „Kalendarz”. Widok pokazuje miesiąc, umożliwia przechodzenie
+do sąsiednich miesięcy  i powrót do bieżącej daty. Karty zmian zawierają godziny, lokalizację  i status zwrócony
+przez API. Widok jest osobisty: żądanie grafiku jest powiązane z identyfikatorem odczytanym z tokenu, a nie z
+parametrem podanym w przeglądarce.
+
+Dyspozycję pracownik składa z menu „Dyspozycja”. W formularzu wskazuje dzień bieżący lub przyszły  i wpisuje
+godziny od–do w formacie 24-godzinnym. Restauracja nie  jest polem formularza. Zgłoszenie  jest sugestią
+dostępności, nie gotową zmianą i nie powoduje automatycznego wpisania użytkownika do grafiku.
+
+W sekcji zgłoszonych terminów pracownik może otworzyć istniejący wpis do edycji albo wybrać usuwanie. Interfejs
+pyta o potwierdzenie przed usunięciem. Po poprawnym zapisie lista jest ponownie pobierana lub aktualizowana; w
+przypadku błędu użytkownik otrzymuje komunikat. Backend dodatkowo ogranicza aktualizację  i usuwanie do
+właściciela rekordu.
+
+
+ Krok      Działanie                                 Oczekiwany rezultat
+
+
+ 1         Zalogować się na konto pracownika.               Wyświetla się rola EMPLOYEE i menu pracownika.
+
+
+ 2         Otworzyć kalendarz i wybrać miesiąc.            Widoczne są dane własnego grafiku.
+
+
+ 3          Przejść do formularza dyspozycji.                Dostępne są data oraz pola godzin HH:MM; brak wyboru restauracji.
+
+
+ 4         Zapisać lub poprawić termin.                      Zgłoszenie pojawia się na liście i w widoku kierownika.
+
+
+ 5         Otworzyć ustawienia.                       Można zmienić preferencje, hasło lub zgłosić problem.
+
+8.2. Pracownik: preferencje i zgłoszenie problemu
+
+W ustawieniach przełącznik trybu ciemnego zmienia prezentację interfejsu; preferencja jest zachowywana lokalnie
+dla konta na urządzeniu. Wyciszenie powiadomień jest zapisane w bazie użytkowników  i odczytywane przez
+backend przed wykonaniem wysyłki powiadomienia w procesie zamiany zmian.
+
+Zmiana hasła wymaga podania hasła aktualnego, nowego  i jego powtórzenia. Klient sprawdza zgodność dwóch
+pól nowego hasła, natomiast serwer porównuje aktualne hasło ze skrótem zapisanym w bazie i oblicza skrót nowej
+wartości. Formularz problemu wymaga tematu i opisu; zapisany rekord może następnie odczytać administrator.
+
+Sekcja pomocy ma formę krótkiego FAQ. Odpowiada na pytania o położenie grafiku, zgłaszanie dostępności  i
+wysyłanie problemu. Nie zastępuje instrukcji kadrowej ani centrum kontaktowego z obsługą statusów zgłoszeń.
+
+8.3. Kierownik: planowanie zmiany
+
+Kierownik przechodzi do „Panelu zespołu”. Zestaw widoków pobiera listę pracowników, restauracji, grafików,
+dyspozycji oraz wniosków. Aby utworzyć zmianę, wybiera pracownika  i restaurację, wskazuje datę oraz godziny
+od–do, po czym wysyła formularz. Pola czasu walidowane są wzorcem 24-godzinnym HH:MM.
+
+
+
+
+
+Aplikacja Grafik Pracy                                                                                                 24
+
+--- PAGE 25 ---
+Zapisana zmiana otrzymuje status DRAFT. Kierownik może sprawdzić wpis na liście grafików, opublikować go albo
+usunąć. Publikacja zmienia status na PUBLISHED; usunięcie wymaga potwierdzenia. Opublikowane zmiany nie są
+niezmienne — panel udostępnia ich usuwanie zgodnie z uprawnieniami.
+
+Panel pokazuje dyspozycje pogrupowane w poniedziałek–niedzielę. Przycisk „Zaplanuj zmianę” kopiuje do
+formularza pracownika, datę  i godziny wskazane w dyspozycji. Kierownik nadal musi sprawdzić termin, wybrać
+restaurację i wysłać formularz; skrót nie tworzy ani nie publikuje zmiany samodzielnie.
+
+Kalendarz zespołu umożliwia wybór restauracji z listy i porównanie zmian w układzie miesięcznym. Weekend oraz
+polskie święta otrzymują odrębne oznaczenia. Dyspozycje są widoczne na czerwono, dzięki czemu nie są mylone
+z potwierdzonymi zmianami.
+
+
+ Pole formularza zmiany             Źródło lub reguła
+
+
+ Pracownik                       Wybór z listy użytkowników o roli EMPLOYEE.
+
+
+  Restauracja                      Wybór kierownika z listy restauracji dostępnych w API.
+
+
+ Data                               Dzień wskazany przez kierownika albo skopiowany z dyspozycji.
+
+
+ Godziny                              Wartości HH:MM; zmiana może przechodzić przez północ.
+
+
+  Status po zapisie                 DRAFT; publikacja jest osobną czynnością.
+
+8.4. Administrator: lokale i zgłoszenia
+
+Administrator korzysta z tych samych podstawowych funkcji panelu co kierownik. Dodatkowo widzi formularz
+„Dodaj restaurację”; zapis jest dostępny wyłącznie z rolą ADMIN. Po utworzeniu lokalu kierownik może wybrać go
+w formularzu zmiany i filtrze kalendarza.
+
+Lista zgłoszeń użytkowników w ustawieniach jest przeznaczona dla administratora. Rekord zawiera temat, opis,
+datę utworzenia  i dane autora. W aktualnej wersji widok umożliwia przegląd, ale nie realizuje pełnego procesu
+przypisania odpowiedzialnej osoby, odpowiedzi i zamknięcia zgłoszenia.
+
+
+
+
+
+Aplikacja Grafik Pracy                                                                                                 25
+
+--- PAGE 26 ---
+9. Szczegółowa specyfikacja API
+
+9.1. Konwencje komunikacji
+
+Wszystkie ścieżki backendu mają wspólny prefiks /api. Frontend kieruje ruch /api/ przez Nginx do serwera NestJS;
+żądania  i odpowiedzi dla większości zasobów są kodowane jako JSON. Wyjątkiem jest eksport kalendarza, który
+zwraca treść text/calendar i nagłówek pobierania pliku.
+
+Kontrolery chronione wykorzystują JwtAuthGuard. Gdy endpoint wymaga roli, RolesGuard porównuje rolę z tokenu
+z listą dozwoloną przez dekorator @Roles. Samo ukrycie linku w interfejsie nie jest granicą bezpieczeństwa —
+zabezpieczenie działa również po stronie API.
+
+Identyfikator użytkownika w operacjach osobistych pobierany jest z kontekstu uwierzytelnionego żądania. Dla
+pracownika lista grafiku  i dyspozycji jest zatem ograniczona do jego konta. Kierownik  i administrator pobierają
+odpowiednio szerszy zakres tam, gdzie kontroler na to pozwala.
+
+9.2. Uwierzytelnianie, grafiki i dyspozycje
+
+
+ Metoda i ścieżka                            Dostęp              Znaczenie
+
+
+ POST /api/auth/login                               Publiczny              Weryfikuje dane logowania; zwraca token i bezpieczny
+                                                                             opis użytkownika.
+
+
+ GET /api/schedules                      JWT                Zwraca grafik użytkownika z tokenu.
+
+
+ GET /api/schedules/all                     MANAGER, ADMIN    Zwraca grafik zespołu wraz z wybranymi polami
+                                                                       użytkownika i restauracją.
+
+
+ POST /api/schedules                      MANAGER, ADMIN    Tworzy zmianę; wejście obejmuje userId, restaurantId,
+                                                                               date, startTime i endTime.
+
+
+ PATCH /api/schedules/:id/publish             MANAGER, ADMIN    Zmienia status wskazanej zmiany na PUBLISHED.
+
+
+ DELETE /api/schedules/:id                  MANAGER, ADMIN   Usuwa wskazaną zmianę.
+
+
+ GET /api/availabilities                     JWT                 Pracownik otrzymuje własne wpisy, manager/admin —
+                                                                                                   listę zespołu.
+
+
+ POST /api/availabilities                    EMPLOYEE          Tworzy dyspozycję z datą i godzinami; autor wynika z
+                                                            JWT.
+
+
+ PATCH /api/availabilities/:id                 EMPLOYEE            Aktualizuje tylko wpis o podanym ID należący do autora.
+
+
+ DELETE /api/availabilities/:id                EMPLOYEE         Usuwa tylko wpis o podanym ID należący do autora.
+
+
+
+
+
+Aplikacja Grafik Pracy                                                                                                 26
+
+--- PAGE 27 ---
+9.3. Użytkownicy, restauracje, zgłoszenia i kalendarz
+
+
+ Metoda i ścieżka                            Dostęp              Znaczenie
+
+
+ GET /api/users/employees                  MANAGER, ADMIN     Lista pracowników w minimalnym kształcie potrzebnym
+                                                               do planowania.
+
+
+ POST /api/users                         MANAGER, ADMIN    Tworzy konto pracownika z hasłem początkowym.
+
+
+ GET/PATCH /api/users/me/preferences         JWT                 Odczyt i aktualizacja wyciszenia powiadomień własnego
+                                                                              konta.
+
+
+ PATCH /api/users/me/password              JWT                   Weryfikuje hasło aktualne i zapisuje nowy skrót.
+
+
+ POST /api/users/me/support-issues            JWT                  Zapisuje temat i opis zgłoszenia użytkownika.
+
+
+ GET /api/users/support-issues                ADMIN               Udostępnia administratorowi listę zgłoszeń.
+
+
+ GET /api/restaurants                      MANAGER, ADMIN    Zwraca lokale dostępne przy planowaniu i filtrowaniu.
+
+
+ POST /api/restaurants                      ADMIN              Tworzy restaurację.
+
+
+ GET /api/calendar/ics                     JWT                Zwraca plik ICS z opublikowanymi zmianami
+                                                                          użytkownika.
+
+9.4. Endpointy zamian zmian i granice procesu
+
+
+ Metoda i ścieżka                            Dostęp                    Znaczenie i ograniczenie
+
+
+ POST /api/shift-swaps                      EMPLOYEE, MANAGER,      Zapisuje requesterId z JWT, scheduleId i
+                                      ADMIN                        targetUserId z DTO.
+
+
+ GET /api/shift-swaps                      MANAGER, ADMIN         Zwraca wnioski uporządkowane od
+                                                                             najnowszych.
+
+
+ POST /api/shift-swaps/approve               MANAGER, ADMIN           Przypisuje zmianę do targetUserId i aktualizuje
+                                                                                       status na APPROVED.
+
+Akceptacja  jest wykonywana w  transakcji obejmującej zmianę  przypisania  grafiku   i  aktualizację wniosku.
+Zwrócenie odpowiedzi po tej operacji nie jest równoznaczne z kompletnym procesem biznesowym: panel nie
+zapewnia  pełnego  odrzucania,  prowadzenia  korespondencji  ani  rozstrzygania  wszystkich   konfliktów.
+Powiadomienie jest wywoływane po akceptacji, lecz obecna konfiguracja adresata nie stanowi działającej wysyłki
+produkcyjnej.
+
+9.5. Przykładowy przepływ żądania
+
+
+ Etap      Komponent                  Odpowiedzialność
+
+
+ 1          Przeglądarka / React            Pobiera token z sesji i wysyła żądanie z nagłówkiem Authorization.
+
+
+ 2          Nginx                          Przekazuje ścieżki /api/ do kontenera backendu.
+
+
+ 3          JwtAuthGuard                   Weryfikuje podpis i ważność tokenu; odrzuca brak poprawnego uwierzytelnienia.
+
+
+ 4          RolesGuard / kontroler           Weryfikuje rolę i przekazuje dane do odpowiedniej metody.
+
+
+ 5          Serwis domenowy               Stosuje reguły operacji, np. ograniczenie modyfikacji dyspozycji do właściciela.
+
+
+ 6          Prisma / PostgreSQL            Odczytuje lub zapisuje trwały rekord i zwraca wynik do API.
+
+
+ 7          React                             Aktualizuje widok albo pokazuje jawny komunikat błędu.
+
+
+
+
+
+Aplikacja Grafik Pracy                                                                                                 27
+
+--- PAGE 28 ---
+10. Szczegółowy plan weryfikacji
+
+10.1. Zasady i poziomy testowania
+
+Weryfikacja łączy sprawdzenie kompilacji, przegląd kodu, kontrolne wywołania API i ręczne przejście przez widoki
+aplikacji. Dla raportowanych wyników ważne jest rozdzielenie trzech kategorii: test wykonany   i zakończony
+pomyślnie, zachowanie ocenione przez analizę kodu lub widoku oraz scenariusz, którego wykonanie pozostaje do
+przyszłych prac.
+
+Build potwierdza, że aktualne źródła można skompilować w skonfigurowanym kontenerze. Nie potwierdza
+samodzielnie poprawności danych, uprawnień, czasu lokalnego ani zachowania po błędzie. Kontrolne operacje
+API uzupełniają go o weryfikację wybranych rezultatów, ale nie zastępują automatycznych testów jednostkowych i
+end-to-end.
+
+10.2. Rejestr sprawdzeń wykonanych
+
+
+  ID        Scenariusz                                Weryfikacja i wynik
+
+
+ V-01      Kompilacja backendu i frontendu.               Build przez Docker Compose zakończył się pomyślnie.
+
+
+ V-02      Utworzenie zmiany z lokalem.                 Kontrolne żądanie API zapisało restaurantId; rekord testowy został później
+                                                             usunięty.
+
+
+ V-03     Ochrona danych w grafiku zespołu.          Sprawdzona odpowiedź kierownika nie zawierała passwordHash.
+
+
+ V-04      Publikacja zmiany.                            Kontrolny wpis zmienił status na PUBLISHED.
+
+
+ V-05      Eksport ICS.                            Odpowiedź zawierała datę, godziny i Europe/Warsaw; sprawdzono zmianę
+                                                   kończącą się następnego dnia.
+
+
+ V-06     Dostęp EMPLOYEE do /manager.           Ręczna próba w przeglądarce nie udostępniła panelu kierownika.
+
+
+ V-07      Ustawienia konta.                        Sprawdzono zmianę trybu, wyciszenie, zmianę hasła oraz zapis
+                                                           zgłoszenia; stan testowy przywrócono.
+
+
+ V-08      Widoki pracownika i kierownika.             Sprawdzono ekran logowania, kalendarze, dyspozycję, panel zespołu i
+                                                           ustawienia.
+
+10.3. Przypadki wymagające dalszego wykonania
+
+
+  ID       Przypadek                                   Dlaczego nie oznaczono jako zaliczony
+
+
+ N-01      Pracownik próbuje edytować cudzą dyspozycję      Kod ogranicza zapytanie do właściciela; negatywny test
+            przez API.                                            integracyjny nie był wykonywany.
+
+
+ N-02     Dwie zmiany nachodzą na siebie w godzinach.        Aktualna reguła nie porównuje przedziałów czasu; wymaga
+                                                                rozszerzenia i testu.
+
+
+ N-03      Wysłanie wiadomości przez SMTP do użytkownika.   Nie skonfigurowano ani nie zweryfikowano produkcyjnego adresata
+                                                                                                                                        i SMTP.
+
+
+ N-04      Odrzucenie wniosku o zamianę.           W aktualnym API nie ma endpointu odrzucającego; scenariusz nie
+                                                 może być zaliczony.
+
+
+ N-05     Dodanie restauracji i zgłoszenia w pełnym           Obrazy dokumentują formularze, ale nie wykonano całego
+            scenariuszu e2e.                                automatycznego przepływu.
+
+
+ N-06      Test obciążenia i wielu użytkowników jednocześnie.   Nie przeprowadzono pomiarów wydajności ani testów
+                                                                 współbieżności.
+
+
+
+
+
+Aplikacja Grafik Pracy                                                                                                 28
+
+--- PAGE 29 ---
+10.4. Macierz zgodności wymagań z realizacją
+
+
+ Wymaganie                Miejsce realizacji                                    Status w pracy
+
+
+ Logowanie i role             AuthModule, JwtAuthGuard, RolesGuard,               Zaimplementowane; kontrola dostępu
+                              ProtectedRoute.                                   sprawdzona dla panelu.
+
+
+  Grafik wielu restauracji       Schedule, Restaurant, ManagerPanel,                  Zaimplementowane; szczegółowa walidacja
+                             ScheduleCalendar.                                                   kolizji ograniczona.
+
+
+ Dyspozycje                      Availability, EmployeeAvailability, AvailabilitiesService.    Zaimplementowane; autor pobierany z
+                                                                      JWT.
+
+
+  Publikowanie/usuwanie       SchedulesController i panel kierownika.                Zaimplementowane i sprawdzone na
+                                                                            danych kontrolnych.
+
+
+ Kalendarz i święta           ScheduleCalendar.                                  Zaimplementowane; pokazane na zrzutach.
+
+
+  Eksport ICS                  CalendarController i CalendarService.                 Zaimplementowane i sprawdzone.
+
+
+  Ustawienia i zgłoszenia       UsersController, UsersService, SettingsPage.           Zaimplementowane w zweryfikowanym
+                                                                                            zakresie.
+
+
+ Zamiany i e-mail             ShiftSwapsModule, NotificationsService.                Częściowe; bez pełnego procesu i
+                                                                                 produkcyjnego SMTP.
+
+
+
+
+
+Aplikacja Grafik Pracy                                                                                                 29
+
+--- PAGE 30 ---
+11. Uruchomienie, eksploatacja i utrzymanie
+
+11.1. Lokalny zestaw usług
+
+Repozytorium zawiera trzy usługi w pliku docker-compose.yml. PostgreSQL udostępnia port 5432 i zapisuje dane
+w nazwanym wolumenie. Backend NestJS udostępnia port 3000, łączy się z bazą po nazwie usługi w sieci
+Compose i korzysta z konfiguracji JWT. Frontend jest budowany jako statyczna aplikacja serwowana przez Nginx
+na porcie 5173.
+
+Nginx obsługuje dwa rodzaje żądań: pliki klienta React oraz prefiks /api/, który przekazuje do backendu. Dzięki
+temu przeglądarka używa jednego publicznego originu lokalnego, a kod klienta wywołuje API przez względną
+ścieżkę.
+
+
+ Usługa               Rola                                         Port lokalny         Trwałość
+
+
+  postgres               Relacyjna baza danych.                     5432              Nazwany wolumen
+                                                                                                postgres_data.
+
+
+ backend              NestJS REST API i warstwa Prisma.           3000              Dane zapisuje w PostgreSQL.
+
+
+  frontend                Statyczny React SPA i proxy /api/.             5173                       Pliki są częścią obrazu
+                                                                                                kontenera.
+
+11.2. Uruchomienie demonstracyjne
+
+Poniższa procedura opisuje lokalny scenariusz z katalogu głównego projektu. Nie wymaga ręcznego uruchamiania
+usług w innej kolejności; polecenie Compose buduje brakujące obrazy i uruchamia zależności.
+
+
+ Krok     Polecenie lub czynność                                Kontrola
+
+
+ 1         Otworzyć PowerShell w katalogu repozytorium.                Plik docker-compose.yml znajduje się w bieżącym katalogu.
+
+
+ 2        Wykonać: docker compose up --build                        Usługi są budowane i uruchamiane; śledzić komunikaty
+                                                                          startowe.
+
+
+ 3         Sprawdzić: docker compose ps                           Kontenery powinny mieć stan działający.
+
+
+ 4         Otworzyć http://localhost:5173                          Powinna wyświetlić się strona logowania.
+
+
+ 5         Zatrzymać: docker compose down                        Kontenery są zatrzymane; nazwany wolumen pozostaje.
+
+Pierwsze uruchomienie może trwać dłużej ze względu na budowanie obrazów. Sama deklaracja depends_on nie
+jest testem gotowości bazy do przyjmowania połączeń; po starcie należy sprawdzić logi usług  i odświeżyć stronę
+dopiero po uruchomieniu backendu. Polecenia usuwające wolumen bazy nie są częścią zwykłego zatrzymywania i
+mogą skasować utrwalone dane.
+
+11.3. Inicjalizacja i utrzymanie bazy
+
+Prisma generuje klienta na podstawie schematu backend/prisma/schema.prisma. Aktualny projekt synchronizuje
+schemat przez prisma db push; nie przechowuje historii wersjonowanych migracji. To upraszcza rozwój lokalny,
+ale utrudnia kontrolowane odtwarzanie kolejnych wersji na wielu środowiskach.
+
+Skrypt seed tworzy lub uzupełnia dane demonstracyjne  i zachowuje istniejące rekordy zamiast czyścić bazę przy
+każdym uruchomieniu. Dla bezpiecznego utrzymania środowiska należy wykonywać kopie zapasowe, rejestrować
+zmiany schematu, testować odtworzenie kopii i oddzielić konfigurację demonstracyjną od produkcyjnej.
+
+W razie przejściowego błędu po restarcie usług należy sprawdzić status kontenerów, komunikaty backendu  i
+dostępność PostgreSQL. Ponieważ frontend przekazuje /api/ przez Nginx, błąd API może być widoczny jako
+odpowiedź 502, mimo że pliki statyczne strony są dostępne.
+
+
+
+
+
+Aplikacja Grafik Pracy                                                                                                 30
+
+--- PAGE 31 ---
+11.4. Wymagania przed wdrożeniem publicznym
+
+
+ Obszar              Wymagane działanie przed wdrożeniem
+
+
+  Sekrety                   Zastąpić wartości demonstracyjne unikalnymi sekretami zarządzanymi poza repozytorium.
+
+
+  Transport               Włączyć HTTPS i ograniczyć dostęp do usług bazy danych.
+
+
+ Dane                  Opracować migracje, politykę backupu, retencję i test odtworzenia.
+
+
+ Poczta                   Ustawić realny adres odbiorcy, poświadczenia SMTP i test dostarczenia.
+
+
+ Monitorowanie          Dodać health checks, centralne logi i alarmy błędów.
+
+
+  Testy                   Rozszerzyć testy jednostkowe, integracyjne, e2e, bezpieczeństwa i obciążenia.
+
+
+ Zgodność                Zweryfikować politykę prywatności, przechowywanie danych i wymagania kadrowe.
+
+
+
+
+
+Aplikacja Grafik Pracy                                                                                                 31
+
+--- PAGE 32 ---
+12. Analiza ryzyka i priorytety rozwoju
+
+Ocena ryzyka służy wyznaczeniu kolejności dalszych prac, a nie deklaracji formalnego audytu. Poziom określono
+jakościowo na podstawie wpływu możliwego błędu na poprawność grafiku, poufność danych i ciągłość działania.
+
+
+ Ryzyko                      Skutek                       Priorytet       Ograniczenie
+
+
+  Niewykryta kolizja godzinowa.     Pracownik może otrzymać    Wysoki        Porównywać przedziały czasu, uwzględnić noc i
+                                 sprzeczne zmiany.                              reguły lokalu; testy graniczne.
+
+
+ Domyślne sekrety lokalne użyte   Nieuprawnione logowanie     Wysoki         Sekrety środowiskowe, rotacja kluczy, oddzielne
+  publicznie.                         lub dostęp do danych.                           konfiguracje.
+
+
+ Brak historii migracji.            Trudno odtworzyć i          Wysoki        Wprowadzić wersjonowane migracje i testy
+                                 przeprowadzić zmianę                              aktualizacji.
+                                schematu.
+
+
+  Niepełny proces zamiany.        Niejednoznaczny stan         Średni          Uzupełnić akceptację, odrzucenie, walidacje i
+                                wniosku i ręczna praca.                       powiadomienia.
+
+
+  Placeholder w e-mailu.           Powiadomienie może nie     Wysoki        Powiązać adres z użytkownikiem, skonfigurować
+                                   dotrzeć do właściwej osoby.             SMTP i potwierdzić dostarczenie.
+
+
+ Brak testów współbieżności.      Równoległe operacje mogą    Średni        Dodać testy transakcji i ograniczenia bazy.
+                               dać nieoczekiwany wynik.
+
+
+ Brak procedury odtworzenia.      Awaria może spowodować    Wysoki         Automatyczne backupy, kontrola retencji i
+                                       utratę danych.                                 regularne próby restore.
+
+12.1. Priorytety prac
+
+
+ Etap                      Zakres                                       Kryterium ukończenia
+
+
+ P0 — niezawodność grafiku   Walidacja nakładania zmian, testy dat i przejścia     Scenariusze konfliktu blokowane w API i objęte
+                              przez północ.                                       testami automatycznymi.
+
+
+ P1 — pełny przepływ         Odrzucanie, autoryzacja uczestników, walidacja i    Proces ma określone stany, audyt zmian i testy
+ zamian                       realne powiadomienia.                         każdego przejścia.
+
+
+ P2 — utrzymanie              Migracje, backup, monitoring, odtwarzanie i         Powtarzalne wdrożenie na odrębnym
+                                 konfiguracja bez sekretów w repo.                 środowisku testowym.
+
+
+ P3 — jakość interfejsu        Testy dostępności, responsywności i             Udokumentowane wyniki i usunięte błędy
+                                użyteczności.                                       krytyczne.
+
+12.2. Wnioski z analizy
+
+Największą wartością bieżącego rozwiązania jest spójny przepływ podstawowych danych między formularzem
+kierownika, kalendarzem zespołu  i widokiem pracownika. Podział na role nie jest wyłącznie prezentacyjny, a
+operacje osobiste identyfikują konto po tokenie. Jednocześnie poprawność biznesowa planu wymaga bardziej
+zaawansowanej walidacji czasu pracy i procesów administracyjnych.
+
+Lokalny kontenerowy sposób uruchomienia jest użyteczny podczas prezentacji  i rozwoju. Nie zastępuje jednak
+procedur  bezpieczeństwa,  kopii  zapasowych,  migracji  ani  monitoringu.  Przed  udostępnieniem  systemu
+rzeczywistemu zespołowi należy uzupełnić te elementy i powtórzyć testy na środowisku z danymi testowymi.
+
+
+
+
+
+Aplikacja Grafik Pracy                                                                                                 32
+
+--- PAGE 33 ---
+13. Podsumowanie i dalszy rozwój
+
+Celem pracy było zaprojektowanie  i przedstawienie aplikacji webowej wspierającej organizację grafiku pracy w
+kilku restauracjach. Zrealizowane rozwiązanie łączy widoki pracownika, kierownika  i administratora z API NestJS
+oraz relacyjną bazą PostgreSQL.
+
+Kierownik może przygotować zmianę dla wskazanego pracownika   i restauracji, opublikować ją lub usunąć.
+Pracownik sprawdza własny  grafik   i zgłasza dyspozycyjność bez wyboru  restauracji. Miesięczny kalendarz
+rozróżnia dostępność od zmian oraz uwzględnia weekendy  i święta. Dodatkowe elementy obejmują eksport
+iCalendar, preferencje konta, zmianę hasła, pomoc i rejestrację problemów.
+
+Weryfikacja potwierdziła poprawne budowanie klienta  i serwera oraz wybrane operacje API  i widoki aplikacji.
+Wyniki opisują ograniczony zakres sprawdzeń, nie pełny test regresji. Praca rozdziela funkcje dostępne od
+niedokończonych: proces zamian nie ma pełnego interfejsu, wysyłka poczty nie jest przygotowana produkcyjnie, a
+walidacja konfliktów nie analizuje wszystkich przedziałów.
+
+Za najważniejsze dalsze zadania uznano walidację  kolizji   i reguł odpoczynku, kompletny przepływ zamian,
+rzeczywiste powiadomienia,  testy automatyczne, migracje wersjonowane oraz przygotowanie bezpiecznego
+wdrożenia. Po ich wykonaniu system będzie można ponownie ocenić w testach użytkowych, wydajnościowych  i
+bezpieczeństwa.
+
+Aplikacja stanowi działający prototyp wspierający podstawowe planowanie pracy, a nie kompletny system
+kadrowo-płacowy. Jej dalszy rozwój powinien być prowadzony iteracyjnie, z ochroną danych i rzetelną weryfikacją
+każdej dodawanej reguły biznesowej.
+
+
+
+
+
+Aplikacja Grafik Pracy                                                                                                 33
+
+--- PAGE 34 ---
+Załącznik A. Słownik danych
+
+Poniższe zestawienie opisuje pola aktualnego schema.prisma. Nazwy pól zachowano zgodnie z kodem, aby
+można je było odnaleźć w źródłach. Obecność pola w modelu nie zawsze oznacza, że jest ono używane przez
+aktualny interfejs.
+
+A.1. Użytkownicy i restauracje
+
+
+ Model / pole                 Znaczenie                              Uwagi
+
+
+  User.id                            Identyfikator konta.                          UUID; klucz główny.
+
+
+  User.email                    Adres logowania.                             Unikatowy w bazie.
+
+
+ User.passwordHash             Skrót hasła.                                  Nie powinien być zwracany w listach API.
+
+
+  User.firstName / lastName     Dane wyświetlane w grafiku.                     Imię i nazwisko.
+
+
+  User.role                     Rola systemowa.                          ADMIN, MANAGER albo EMPLOYEE.
+
+
+  User.notificationsMuted          Preferencja powiadomień.                      Boolean, domyślnie false.
+
+
+  User.createdAt                Data utworzenia konta.                       Wartość domyślna ustawiana przez bazę.
+
+
+  Restaurant.id                      Identyfikator lokalu.                          UUID; klucz główny.
+
+
+ Restaurant.name            Nazwa lokalu.                                 Unikatowa; wykorzystywana w listach i filtrach.
+
+
+  Restaurant.createdAt           Data utworzenia lokalu.                       Wartość domyślna ustawiana przez bazę.
+
+A.2. Zmiany i dyspozycje
+
+
+ Model / pole                    Znaczenie                             Uwagi
+
+
+  Schedule.id                           Identyfikator zmiany.                       UUID; klucz główny.
+
+
+  Schedule.userId                  Pracownik przypisany do zmiany.               Relacja do User z usuwaniem kaskadowym.
+
+
+  Schedule.restaurantId              Restauracja.                                Pole opcjonalne; usunięcie lokalu ustawia
+                                                                     NULL.
+
+
+  Schedule.date                    Dzień zmiany.                             DateTime w bazie.
+
+
+  Schedule.startTime / endTime      Początek i koniec.                            Wartości HH:MM zapisane jako String.
+
+
+  Schedule.status                  Stan zmiany.                                       String, w aplikacji DRAFT lub PUBLISHED.
+
+
+  Availability.id / userId                 Identyfikator i autor dyspozycji.                 Relacja do User.
+
+
+  Availability.date                   Dzień dostępności.                           Serwis blokuje daty wcześniejsze niż dziś.
+
+
+  Availability.startTime / endTime      Przedział dostępności.                      Godziny tekstowe HH:MM.
+
+
+  Availability.restaurantId            Opcjonalne powiązanie z restauracją.          Pozostawione w schemacie; UI i aktualny
+                                                                                   serwis nie zapisują wyboru lokalu.
+
+
+  Availability.userId + date           Indeks pomocniczy.                          Indeks złożony przyspiesza wybór wpisów
+                                                                               użytkownika po dacie.
+
+
+
+
+
+Aplikacja Grafik Pracy                                                                                                 34
+
+--- PAGE 35 ---
+A.3. Zamiany i zgłoszenia
+
+
+ Model / pole                        Znaczenie                            Uwagi
+
+
+  ShiftSwapRequest.requesterId           Autor prośby.                                     String; schemat nie deklaruje relacji Prisma.
+
+
+  ShiftSwapRequest.scheduleId          Zmiana objęta prośbą.                           String; w akceptacji używany do aktualizacji
+                                                                                                   grafiku.
+
+
+  ShiftSwapRequest.targetUserId         Docelowy użytkownik.                          String przekazywany przez DTO.
+
+
+  ShiftSwapRequest.status               Stan procesu.                             Domyślnie PENDING; API akceptacji
+                                                                                    ustawia APPROVED.
+
+
+  ShiftSwapRequest.createdAt /         Czas utworzenia i modyfikacji.                updatedAt aktualizowany przez Prisma.
+ updatedAt
+
+
+  SupportIssue.userId                     Autor zgłoszenia.                             Relacja do User; usunięcie konta usuwa
+                                                                                          zgłoszenie.
+
+
+  SupportIssue.subject / description       Treść zgłoszenia.                        Temat i opis wprowadzone przez
+                                                                                     użytkownika.
+
+
+  SupportIssue.status                   Stan zgłoszenia.                           Domyślnie OPEN; panel administratora
+                                                                                 pokazuje bieżący stan.
+
+
+  SupportIssue.createdAt               Czas zgłoszenia.                                Lista administratora sortowana od
+                                                                                najnowszego.
+
+Pola godzinowe są przechowywane jako tekst, a nie jako typ SQL TIME. Ułatwia to zachowanie formatu HH:MM w
+warstwie aplikacji, lecz oznacza konieczność walidacji wejścia  i ostrożnego porównywania godzin. Eksport ICS
+przekształca tekst godzinowy na pola iCalendar z określoną strefą czasową.
+
+
+
+
+
+Aplikacja Grafik Pracy                                                                                                 35
+
+--- PAGE 36 ---
+Załącznik B. Słownik pojęć
+
+
+ Pojęcie                         Objaśnienie w kontekście pracy
+
+
+ API                           Zestaw ścieżek i reguł, przez które frontend komunikuje się z backendem.
+
+
+  Autoryzacja                       Decyzja, czy uwierzytelniony użytkownik może wykonać daną operację.
+
+
+  Availability                      Zgłoszona przez pracownika data i przedział godzin, w którym może pracować.
+
+
+ Backend                       Serwer NestJS realizujący logikę, kontrolę dostępu i komunikację z bazą.
+
+
+ Docker Compose                 Narzędzie uruchamiające zestaw powiązanych kontenerów z jednej konfiguracji.
+
+
+ DTO                             Obiekt danych wejściowych używany do określenia struktury żądania API.
+
+
+  iCalendar / ICS                  Tekstowy format wymiany wydarzeń kalendarzowych, opisany m.in. w RFC 5545.
+
+
+ JWT                           Podpisany token przenoszący dane potrzebne do uwierzytelnienia żądania.
+
+
+ ORM                         Warstwa mapująca modele aplikacji na tabele i operacje relacyjnej bazy danych.
+
+
+ Prisma                 ORM oraz narzędzie do definiowania schematu i generowania klienta bazy danych.
+
+
+ RBAC                         Model kontroli dostępu, w którym uprawnienia przypisuje się rolom.
+
+
+ REST                                 Styl projektowania API oparty na zasobach i standardowych metodach HTTP.
+
+
+ SPA                                Aplikacja webowa, w której główne przejścia między widokami obsługuje klient.
+
+
+  Status DRAFT                 Robocza zmiana, której kierownik nie opublikował jeszcze w grafiku.
+
+
+  Status PUBLISHED             Zmiana opublikowana; może zostać pokazana w kalendarzu i eksporcie.
+
+
+ Święto ruchome                  Dzień świąteczny, którego data zależy od wyliczenia kalendarzowego, np. Wielkanocy.
+
+
+  Uwierzytelnianie                 Sprawdzenie tożsamości użytkownika podczas logowania lub walidacji JWT.
+
+
+
+
+
+Aplikacja Grafik Pracy                                                                                                 36
+
+--- PAGE 37 ---
+Załącznik C. Mapa kodu i odpowiedzialności
+
+Zestawienie wskazuje najważniejsze elementy repozytorium wykorzystane do opisu implementacji; podstawowym
+źródłem weryfikacji szczegółów kodu jest aktualna wersja projektu [14].
+
+
+ Katalog / plik                                    Odpowiedzialność
+
+
+  frontend/src/App.tsx                                     Routing, nawigacja i kompozycja widoków.
+
+
+  frontend/src/components/ProtectedRoute.tsx           Wymaganie zalogowania oraz ograniczenie widoków do ról.
+
+
+  frontend/src/context/AuthContext.tsx                    Stan logowania, token i lokalna preferencja trybu ciemnego.
+
+
+  frontend/src/views/ScheduleCalendar.tsx                Kalendarz osobisty lub zespołowy, weekendy, święta i oznaczenia.
+
+
+  frontend/src/views/EmployeeAvailability.tsx              Formularz i lista dyspozycji pracownika.
+
+
+  frontend/src/views/ManagerPanel.tsx                   Planowanie zmian, pracownicy, restauracje, publikacja i dyspozycje
+                                                          zespołu.
+
+
+  frontend/src/views/SettingsPage.tsx                       Preferencje, zmiana hasła, pomoc, zgłoszenia i widok administratora.
+
+
+  backend/src/auth                                    Logowanie, token JWT i strategie uwierzytelniania.
+
+
+  backend/src/schedules                                 Odczyt, tworzenie, publikowanie i usuwanie zmian.
+
+
+  backend/src/availabilities                              Tworzenie i właścicielskie modyfikowanie dostępności.
+
+
+  backend/src/restaurants                                     Lista lokali oraz tworzenie restauracji przez administratora.
+
+
+  backend/src/users                                      Konta, preferencje, hasła i zgłoszenia problemów.
+
+
+  backend/src/calendar                               Generowanie pliku iCalendar dla użytkownika.
+
+
+  backend/src/shift-swaps                              Ograniczona obsługa wniosków o zamianę.
+
+
+ backend/prisma/schema.prisma                      Modele relacyjne i konfiguracja generatora Prisma.
+
+
+ docker-compose.yml                                  Lokalne uruchomienie PostgreSQL, backendu i frontendu.
+
+
+  frontend/nginx.conf                                 Serwowanie plików SPA i proxy prefiksu /api/.
+
+
+
+
+
+Aplikacja Grafik Pracy                                                                                                 37
+
+--- PAGE 38 ---
+Bibliografia
+
+1. Sommerville I., Software Engineering, wyd. 10, Pearson, 2016.
+
+2. Pressman R. S., Maxim B. R., Software Engineering: A Practitioner's Approach, wyd. 9, McGraw-Hill Education,
+2019.
+
+3. Bass L., Clements P., Kazman R., Software Architecture in Practice, wyd. 4, Addison-Wesley Professional,
+2021.
+
+4. Fowler M., Patterns of Enterprise Application Architecture, Addison-Wesley Professional, 2002.
+
+5. Elmasri R., Navathe S. B., Fundamentals of Database Systems, wyd. 7, Pearson, 2016.
+
+6. Fielding R.  T., Architectural Styles and the Design of Network-based Software Architectures, rozprawa
+doktorska, University of  California,  Irvine, 2000, https://ics.uci.edu/~fielding/pubs/dissertation/top.htm (dostęp:
+1.12.2026).
+
+7. React Documentation, https://react.dev/learn (dostęp: 1.12.2026).
+
+8. NestJS Documentation, https://docs.nestjs.com/ (dostęp: 1.12.2026).
+
+9. Prisma Documentation, https://www.prisma.io/docs (dostęp: 1.12.2026).
+
+10. PostgreSQL Documentation, https://www.postgresql.org/docs/ (dostęp: 1.12.2026).
+
+11. Docker Compose Documentation, https://docs.docker.com/compose/ (dostęp: 1.12.2026).
+
+12. RFC 7519: JSON Web Token (JWT), https://www.rfc-editor.org/rfc/rfc7519 (dostęp: 1.12.2026).
+
+13.  RFC   5545:   Internet   Calendaring  and   Scheduling  Core   Object   Specification   (iCalendar),
+https://www.rfc-editor.org/rfc/rfc5545 (dostęp: 1.12.2026).
+
+14. Dokumentacja projektu Grafik Pracy: backend/prisma/schema.prisma oraz frontend/src/views  i backend/src
+(stan kodu: 1.12.2026).
+
+
+
+
+
+Aplikacja Grafik Pracy                                                                                                 38

@@ -1,0 +1,85 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum Role {
+  ADMIN
+  MANAGER
+  EMPLOYEE
+}
+
+model User {
+  id           String     @id @default(uuid())
+  email        String     @unique
+  passwordHash String
+  firstName    String
+  lastName     String
+  role         Role       @default(EMPLOYEE)
+  notificationsMuted Boolean @default(false)
+  schedules    Schedule[]
+  availabilities Availability[]
+  supportIssues SupportIssue[]
+  createdAt    DateTime   @default(now())
+}
+
+model Restaurant {
+  id            String       @id @default(uuid())
+  name          String       @unique
+  schedules     Schedule[]
+  availabilities Availability[]
+  createdAt     DateTime     @default(now())
+}
+
+model Schedule {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  restaurantId String?
+  restaurant Restaurant? @relation(fields: [restaurantId], references: [id], onDelete: SetNull)
+  date      DateTime
+  startTime String
+  endTime   String
+  status    String
+  createdAt DateTime @default(now())
+}
+
+model Availability {
+  id           String      @id @default(uuid())
+  userId       String
+  user         User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  restaurantId String?
+  restaurant   Restaurant? @relation(fields: [restaurantId], references: [id], onDelete: SetNull)
+  date         DateTime
+  startTime    String
+  endTime      String
+  createdAt    DateTime    @default(now())
+
+  @@index([userId, date])
+}
+
+model ShiftSwapRequest {
+  id          String   @id @default(uuid())
+  requesterId String
+  scheduleId   String
+  targetUserId String
+  status      String   @default("PENDING")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model SupportIssue {
+  id          String   @id @default(uuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subject     String
+  description String
+  status      String   @default("OPEN")
+  createdAt   DateTime @default(now())
+
+  @@index([createdAt])
+}
